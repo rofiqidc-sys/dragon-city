@@ -188,10 +188,18 @@ class DragonController extends Controller
             ->get()
             ->groupBy('dragon_id');
 
-        $dragons->each(function (Dragon $dragon) use ($ownersByDragon) {
+        $accountOneOrbsByDragon = DB::table('orb_ownings')
+            ->where('account_id', $accountId)
+            ->whereIn('dragon_id', $dragons->pluck('id'))
+            ->select('dragon_id', DB::raw('SUM(jumlah_orb) as jumlah_orb'))
+            ->groupBy('dragon_id')
+            ->pluck('jumlah_orb', 'dragon_id');
+
+        $dragons->each(function (Dragon $dragon) use ($ownersByDragon, $accountOneOrbsByDragon) {
             $owners = $ownersByDragon->get($dragon->id, collect());
             $dragon->setAttribute('target_owners', $owners->pluck('account_name')->implode(', '));
             $dragon->setAttribute('target_jumlah_orb', $owners->sum('jumlah_orb'));
+            $dragon->setAttribute('account_one_jumlah_orb', $accountOneOrbsByDragon->get($dragon->id, 0));
         });
 
         return view('target-dragons.index', compact('dragons', 'rarities', 'accounts', 'selectedRarity', 'selectedAccount', 'selectedIsRescue', 'selectedIsCollection'));

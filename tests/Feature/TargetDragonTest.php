@@ -154,6 +154,7 @@ class TargetDragonTest extends TestCase
         DragonOwningDetail::create(['account_id' => $owner->id, 'dragon_id' => $matchingDragon->id]);
         DragonOwningDetail::create(['account_id' => $owner->id, 'dragon_id' => $nonMatchingDragon->id]);
         OrbOwning::create(['account_id' => $owner->id, 'dragon_id' => $matchingDragon->id, 'jumlah_orb' => 42]);
+        OrbOwning::create(['account_id' => $accountOne->id, 'dragon_id' => $matchingDragon->id, 'jumlah_orb' => 17]);
 
         $response = $this->get(route('target-dragons.index', [
             'account' => $owner->id,
@@ -166,10 +167,18 @@ class TargetDragonTest extends TestCase
         $response->assertSee('id="target-dragons-table"', false);
         $response->assertSee('<th>Pemilik</th>', false);
         $response->assertSee('<th>Jumlah Orb</th>', false);
+        $response->assertSee('<th>Orb Account ID 1</th>', false);
         $response->assertSee('Matching Dragon');
         $response->assertSee('Legendary');
         $response->assertSee('Target Owner');
         $response->assertSee('<td>42</td>', false);
+        $response->assertSee('account-one-orb-input', false);
+        $response->assertSee('value="17"', false);
+        $response->assertSee('class="btn btn-sm btn-success mt-1 save-account-one-orb"', false);
+        $response->assertSee('url: accountOneOrbUpsertUrl', false);
+        $response->assertViewHas('dragons', function ($dragons) use ($matchingDragon) {
+            return $dragons->firstWhere('id', $matchingDragon->id)->account_one_jumlah_orb === 17;
+        });
         $response->assertDontSee('Non Matching Dragon');
     }
 

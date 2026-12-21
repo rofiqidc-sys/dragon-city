@@ -74,6 +74,7 @@
                                 <th>Collection</th>
                                 <th>Pemilik</th>
                                 <th>Jumlah Orb</th>
+                                <th>Orb Account ID 1</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -85,6 +86,19 @@
                                     <td>{{ $dragon->is_collection ? 'Ya' : 'Tidak' }}</td>
                                     <td>{{ $dragon->target_owners ?: '-' }}</td>
                                     <td>{{ $dragon->target_jumlah_orb }}</td>
+                                    <td data-order="{{ $dragon->account_one_jumlah_orb }}">
+                                        <input
+                                            type="number"
+                                            class="form-control form-control-sm account-one-orb-input"
+                                            value="{{ $dragon->account_one_jumlah_orb }}"
+                                            data-dragon-id="{{ $dragon->id }}"
+                                            min="0"
+                                            step="1"
+                                            aria-label="Jumlah orb account ID 1 untuk {{ $dragon->dragon_name }}"
+                                        >
+                                        <button type="button" class="btn btn-sm btn-success mt-1 save-account-one-orb">Simpan</button>
+                                        <small class="account-one-orb-status text-muted d-block" aria-live="polite"></small>
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -104,6 +118,8 @@
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap4.min.js"></script>
 <script>
+    const accountOneOrbUpsertUrl = @json(route('orb-ownings.upsert'));
+
     $(function () {
         $('#target-dragons-table').DataTable({
             autoWidth: false,
@@ -114,6 +130,56 @@
                 emptyTable: 'Tidak ada dragon target yang cocok dengan filter saat ini.',
                 zeroRecords: 'Dragon yang dicari tidak ditemukan.'
             }
+        });
+
+        $('#target-dragons-table').on('click', '.save-account-one-orb', function () {
+            const button = $(this);
+            const cell = button.closest('td');
+            const input = cell.find('.account-one-orb-input');
+            const status = cell.find('.account-one-orb-status');
+            const jumlahOrb = Number(input.val());
+
+            if (!Number.isInteger(jumlahOrb) || jumlahOrb < 0) {
+                status.text('Jumlah orb harus berupa bilangan bulat 0 atau lebih.')
+                    .removeClass('text-muted text-success')
+                    .addClass('text-danger');
+                return;
+            }
+
+            button.prop('disabled', true);
+            input.prop('disabled', true);
+            status.text('Menyimpan...')
+                .removeClass('text-danger text-success')
+                .addClass('text-muted');
+
+            $.ajax({
+                url: accountOneOrbUpsertUrl,
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': @json(csrf_token()),
+                    'Accept': 'application/json'
+                },
+                data: {
+                    account_id: 1,
+                    dragon_id: input.data('dragon-id'),
+                    jumlah_orb: jumlahOrb
+                }
+            }).done(function (response) {
+                const savedValue = Number(response.data.jumlah_orb);
+                input.val(savedValue);
+                cell.attr('data-order', savedValue);
+                status.text('Tersimpan.')
+                    .removeClass('text-muted text-danger')
+                    .addClass('text-success');
+            }).fail(function (response) {
+                const message = response.responseJSON?.message || 'Gagal menyimpan jumlah orb.';
+                status.text(message)
+                    .removeClass('text-muted text-success')
+                    .addClass('text-danger');
+            }).always(function () {
+                button.prop('disabled', false);
+                input.prop('disabled', false);
+            });
         });
     });
 </script>

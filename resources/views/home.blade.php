@@ -232,7 +232,7 @@
                                     </div>
                                 @endforeach
                             </div>
-                        </div>
+                        </d iv>
                     </div>
                 </div>
             @endforeach
